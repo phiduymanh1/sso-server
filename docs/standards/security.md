@@ -1,12 +1,22 @@
 # Quy chuẩn bảo mật
 
-## 1. Tính bắt buộc và hiện trạng
+## 1. Phạm vi và trạng thái chính sách
 
-Đây là tiêu chuẩn bắt buộc đối với mọi người phát triển, review, kiểm thử và vận hành hệ thống, kể cả khi không sử dụng AI. “Phải” và “không được” là yêu cầu tuân thủ.
+CONFIRMED: Các nguyên tắc bảo vệ credential, tuân thủ giao thức, kiểm soát truy cập và kiểm chứng trong tài liệu này là quy chuẩn bắt buộc khi chức năng tương ứng được triển khai, kể cả khi không sử dụng AI. Chúng không yêu cầu tạo ngay mọi chức năng được nhắc tới. Các lựa chọn ghi PROPOSED hoặc OPEN chưa phải requirement đã chốt. Quy ước trạng thái nằm trong [instructions.md](../ai/instructions.md).
 
-Source hiện có Spring Boot 3.3.5 và dependency Spring Authorization Server, nhưng chưa có cấu hình bảo mật riêng hoặc bộ test bảo mật chuyên biệt trong các file source đã kiểm tra. Tài liệu này đặt ra tiêu chuẩn cần đáp ứng; không xác nhận các cơ chế dưới đây đã triển khai hoặc đã được kiểm chứng.
+Hiện trạng và phạm vi dự án nằm trong [overview.md](../architecture/overview.md). Tài liệu này không xác nhận các cơ chế dưới đây đã triển khai hoặc đã được kiểm chứng.
 
 Trước khi đưa chức năng vào môi trường sử dụng thực tế, phải xác định các yêu cầu áp dụng và có bằng chứng kiểm tra. Hạng mục chưa triển khai phải được ghi rõ, không mặc nhiên coi dependency hoặc cấu hình mặc định là đủ.
+
+### Trách nhiệm theo vai trò
+
+| Vai trò | Trách nhiệm liên quan |
+| --- | --- |
+| Authorization Server | Xác thực người dùng trực tiếp hoặc qua nguồn danh tính tin cậy, kiểm tra client/grant, cấp token và thực thi chính sách quản lý token đã chọn; cung cấp metadata/JWKS khi áp dụng |
+| OAuth2 Client | Khởi tạo authorization request, quản lý giao dịch và PKCE; kiểm tra state/nonce khi áp dụng và xử lý token/ID token theo flow |
+| Resource Server | Xác thực access token (JWT hoặc introspection tùy thiết kế), kiểm tra audience và quyền truy cập tài nguyên/API |
+
+Một ứng dụng có thể giữ nhiều vai trò, nhưng phải được xác nhận trong phạm vi thiết kế. Không triển khai thêm Client hoặc Resource Server vào SSO Server chỉ vì chúng được nhắc tới ở đây. Bên nhận token phải xác thực token phù hợp với vai trò; trách nhiệm này không chuyển hết cho Authorization Server.
 
 ## 2. Password, secret và key
 
@@ -33,9 +43,9 @@ Tham khảo: [OWASP Password Storage](https://cheatsheetseries.owasp.org/cheatsh
 
 Tham khảo: [RFC 8725 — JWT Best Current Practices](https://www.rfc-editor.org/rfc/rfc8725.html).
 
-Quy định riêng của dự án khi triển khai ký JWT:
+Khi triển khai ký JWT:
 
-- Dùng chữ ký bất đối xứng; Authorization Server giữ private key, bên xác thực chỉ nhận public key.
+- PROPOSED: Dùng chữ ký bất đối xứng; Authorization Server giữ private key, bên xác thực chỉ nhận public key. Định dạng access token và thuật toán cụ thể vẫn OPEN; không coi mọi access token bắt buộc là JWT.
 - Không công bố private key qua JWKS. Production phải lưu key bền vững, có bảo vệ; không sinh key mới sau mỗi lần khởi động.
 - Có kế hoạch rotation với khoảng chuyển tiếp cho public key cũ, giới hạn bởi thời gian sống token; khi key bị lộ phải có quy trình thu hồi khẩn cấp.
 - Không đưa secret hoặc dữ liệu cá nhân không cần thiết vào claim; JWT có chữ ký không đồng nghĩa với payload được mã hóa.
@@ -43,22 +53,24 @@ Quy định riêng của dự án khi triển khai ký JWT:
 ## 4. Cấp token và refresh token
 
 - Client chỉ được nhận grant, scope và audience đã đăng ký; không tự nâng quyền theo input của client.
-- Authorization Code dùng PKCE `S256`; redirect URI phải được đối chiếu chính xác với đăng ký. Không dùng implicit grant hoặc resource owner password credentials grant.
+- Khi triển khai Authorization Code, áp dụng PKCE `S256` làm chuẩn bảo mật của dự án; redirect URI phải được đối chiếu chính xác với đăng ký theo quy tắc giao thức (bao gồm ngoại lệ loopback port khi áp dụng). Không dùng implicit grant hoặc resource owner password credentials grant. Quy tắc này không tự chốt danh sách grant/client được hỗ trợ.
 - Code phải ngắn hạn, dùng một lần và ràng buộc với client cùng giao dịch tương ứng.
 - Refresh token phải ràng buộc với client và grant, không được mở rộng scope khi refresh.
 
 Tham khảo: [RFC 9700 — OAuth 2.0 Security Best Current Practice](https://www.rfc-editor.org/rfc/rfc9700.html).
 
-Chính sách bắt buộc của dự án khi hỗ trợ refresh token:
+### Lựa chọn refresh token chưa chốt
 
-- Áp dụng rotation: mỗi lần refresh thành công cấp token mới và vô hiệu token cũ bằng thao tác atomic.
-- Lưu quan hệ token family để phát hiện reuse; khi token cũ bị dùng lại, từ chối và thu hồi family liên quan, ghi security event không chứa token.
-- Quy định cách xử lý request đồng thời, retry và lỗi giữa chừng; không có khoảng thời gian cho phép token cũ tiếp tục cấp token không kiểm soát.
-- Access token phải có TTL ngắn; refresh token phải có thời hạn tuyệt đối và thời hạn không hoạt động. Giá trị cụ thể phải được cấu hình, ghi nhận và kiểm thử trước khi triển khai.
+- OPEN: Có hỗ trợ refresh token không, cho loại client và flow nào; thời hạn và cơ chế chống replay tương ứng.
+- PROPOSED: Rotation, mỗi lần refresh thành công cấp token mới và vô hiệu token cũ bằng thao tác atomic.
+- PROPOSED: Theo dõi token family để phát hiện reuse, từ chối token cũ và thu hồi family liên quan; ghi security event không chứa token.
+- Nếu chọn rotation, phải chốt cách xử lý đồng thời, retry và lỗi giữa chừng; kiểm chứng tính nhất quán của cơ chế đã chọn. Không mặc định cấu hình cấp token mới của framework đã đáp ứng đầy đủ token family/reuse detection.
+- PROPOSED: Access token có TTL ngắn; refresh token có thời hạn tuyệt đối và thời hạn không hoạt động. Giá trị và cơ chế cụ thể vẫn OPEN.
+- CONFIRMED: Trước khi triển khai refresh token, phải chọn và kiểm chứng cơ chế bảo vệ phù hợp loại client. RFC 9700 yêu cầu public client dùng sender-constrained refresh token hoặc rotation để phát hiện replay; rotation không phải lựa chọn duy nhất trong tiêu chuẩn. Token family và cách lưu trữ là quyết định thiết kế cần xác nhận riêng.
 
 ## 5. Revocation và logout
 
-- Phải có khả năng thu hồi refresh token hoặc grant khi logout theo phạm vi đã định, phát hiện compromise, khóa tài khoản hoặc có sự kiện bảo mật yêu cầu kết thúc quyền truy cập.
+- Khi hỗ trợ refresh token hoặc grant có thể thu hồi, phải có khả năng thu hồi khi phát hiện compromise hoặc có sự kiện bảo mật yêu cầu kết thúc quyền truy cập. OPEN: phạm vi thu hồi khi logout, khóa tài khoản và quan hệ giữa các session/client; phải chốt trước khi triển khai phần phụ thuộc.
 - Revocation endpoint phải kiểm tra client và quyền thu hồi; không để một client thu hồi token của client khác tùy ý.
 - Thu hồi refresh token phải ngăn cấp access token tiếp theo từ grant đã thu hồi. Quy định rõ tác động đến token liên quan.
 - Logout session, thu hồi refresh token và vô hiệu access token là các thao tác riêng; phải mô tả chính xác tác động thực tế.
@@ -76,7 +88,7 @@ Tham khảo: [RFC 7009 — OAuth 2.0 Token Revocation](https://www.rfc-editor.or
 Tham khảo: [Spring Security — CSRF](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html).
 
 - CORS phải giới hạn origin, method và header cần thiết; không coi CORS là authorization hoặc biện pháp thay thế CSRF.
-- Luồng browser phải kiểm tra `state` gắn với giao dịch và `nonce` khi áp dụng OIDC; không redirect đến URL tùy ý từ input.
+- OAuth2 Client phải có biện pháp chống CSRF gắn với giao dịch authorization theo flow, kiểm tra `state` khi sử dụng; với OIDC phải kiểm tra `nonce` khi flow yêu cầu hoặc request đã gửi nonce. Không redirect đến URL tùy ý từ input. Không tự chuyển các trách nhiệm kiểm tra phía Client thành tính năng của Authorization Server.
 - Cookie session phải có `HttpOnly`, `Secure` trên HTTPS và `SameSite` phù hợp luồng thực tế. Phải kiểm thử hết hạn session, session fixation và logout.
 
 ## 7. Vận hành và dữ liệu nhạy cảm
@@ -84,7 +96,7 @@ Tham khảo: [Spring Security — CSRF](https://docs.spring.io/spring-security/r
 - Dùng HTTPS cho môi trường thực tế; không bỏ xác thực chứng chỉ TLS. HTTP local development phải được tách khỏi cấu hình production.
 - Không ghi access token, refresh token, authorization code, password, client secret, private key hoặc header credential vào log, trace, metric hay thông báo lỗi.
 - Chỉ log metadata cần thiết như loại sự kiện, kết quả và correlation ID; hạn chế dữ liệu định danh và quyền truy cập log.
-- Audit sự kiện login thất bại, cấp quyền, rotation, reuse, revocation và thay đổi cấu hình bảo mật mà không lưu credential.
+- Audit sự kiện bảo mật của các cơ chế thực sự được triển khai, như login thất bại, cấp quyền, rotation/reuse nếu được chọn, revocation và thay đổi cấu hình; không lưu credential.
 - Login và token endpoint phải có giới hạn tần suất phù hợp; thông báo lỗi không được tiết lộ tài khoản có tồn tại hay không.
 - Giới hạn truy cập endpoint quản trị, Actuator và cấu hình chẩn đoán. Không công bố stack trace hoặc cấu hình nội bộ cho client.
 - Phải theo dõi lỗ hổng dependency, cập nhật bản vá và kiểm thử hồi quy bảo mật trước khi phát hành.
@@ -103,8 +115,8 @@ Các tình huống áp dụng phải có test tự động hoặc bằng chứng
 | Truy cập dữ liệu của user/tenant khác | Từ chối, không lộ dữ liệu; 403 hoặc 404 theo contract |
 | Client sai secret, redirect URI sai hoặc PKCE sai/thiếu | Không cấp code hoặc token trái phép |
 | Dùng lại authorization code | Không cấp token lần hai |
-| Dùng lại refresh token sau rotation hoặc refresh đồng thời | Không cấp vượt chính sách; reuse kích hoạt thu hồi family |
-| Refresh sau revocation, hết hạn hoặc tài khoản bị khóa | Không cấp token mới |
+| Dùng lại refresh token hoặc refresh đồng thời, khi có hỗ trợ | Thực thi cơ chế chống replay đã xác nhận; nếu chọn token family/reuse detection thì kiểm tra việc thu hồi theo chính sách đó |
+| Refresh sau revocation hoặc hết hạn; tài khoản bị khóa theo chính sách đã chốt | Không cấp token mới trái chính sách |
 | Thu hồi JWT nhưng Resource Server xác thực offline | Đo và xác nhận giới hạn hiệu lực thu hồi đã công bố |
 | Request thay đổi trạng thái dùng session thiếu/sai CSRF token | Từ chối trước khi thay đổi dữ liệu |
 | Gọi trực tiếp backend để vượt Gateway hoặc UI | Chính sách truy cập vẫn được thực thi |
@@ -112,11 +124,11 @@ Các tình huống áp dụng phải có test tự động hoặc bằng chứng
 
 - Test phải chạy qua security filter chain và kiểm tra cả response lẫn việc dữ liệu không bị thay đổi trái phép. Mock user đơn thuần không thay thế test xác thực JWT thật.
 - Dùng key và credential chỉ dành cho test; test không sử dụng tài khoản hoặc dữ liệu production.
-- Nếu cần `spring-security-test` hoặc công cụ khác, phải khai báo dependency phù hợp; hiện chưa có dependency này được khai báo trực tiếp.
+- Nếu cần `spring-security-test` hoặc công cụ khác, phải kiểm tra và khai báo dependency phù hợp trong source hiện tại.
 - Test phải có cả trường hợp được phép và bị từ chối để tránh cấu hình chặn toàn bộ vẫn được đánh giá là đúng.
 
 ## 9. Điều kiện phát hành
 
-- Có danh sách endpoint public/protected, chính sách scope/audience, TTL, quản lý key và phạm vi revocation rõ ràng.
+- Với chức năng phát hành, có danh sách endpoint public/protected và chính sách scope/audience, TTL, quản lý key, phạm vi revocation tương ứng khi áp dụng. Quyết định OPEN/PROPOSED có ảnh hưởng đến chức năng đó phải được giải quyết trước; không bắt triển khai các tính năng ngoài phạm vi chỉ để hoàn thành checklist.
 - Các kiểm thử bảo mật áp dụng phải đạt; không bỏ qua test bằng cách tắt filter, CSRF hoặc authentication trong cấu hình thực tế.
 - Mọi ngoại lệ phải có phạm vi, lý do, biện pháp bù trừ, người chịu trách nhiệm và thời hạn được ghi nhận trong review bảo mật. Không âm thầm hạ tiêu chuẩn để chức năng chạy được.

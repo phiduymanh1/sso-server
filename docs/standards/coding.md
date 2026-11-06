@@ -4,17 +4,7 @@
 
 Tài liệu quy định cách viết code Java Backend thống nhất trong dự án. Các quy tắc cho thành phần chưa tồn tại là chuẩn áp dụng khi bổ sung, không phải mô tả kiến trúc đã triển khai.
 
-Hiện trạng đối chiếu từ source:
-
-- Java 21, Spring Boot 3.3.5, Maven và Maven Wrapper theo `pom.xml`.
-- Dependency khai báo trực tiếp: `spring-boot-starter-oauth2-authorization-server`, `spring-boot-starter-web` và `spring-boot-starter-test`.
-- Base package: `org.example.ssoserver`; entry point: `SsoServerApplication`.
-- Cấu hình tại `src/main/resources/application.yaml`.
-- Test hiện có: `SsoServerApplicationTests` với `@SpringBootTest` và `contextLoads()`; sự hiện diện của test không xác nhận test đã chạy thành công.
-- Chưa có Controller, DTO, Entity, Service, Repository hoặc quy chuẩn formatter tự động trong source đã kiểm tra.
-- Chưa khai báo trực tiếp dependency cho JPA, Bean Validation, Lombok hoặc MapStruct; không giả định các công cụ này đã sẵn sàng.
-
-Khi tái sử dụng tài liệu cho dự án khác, cần cập nhật hiện trạng, base package, phiên bản, build tool, dependency và conventions theo source thực tế.
+Hiện trạng dự án nằm trong [overview.md](../architecture/overview.md). Khi triển khai, đối chiếu `pom.xml`, source, cấu hình và test để xác nhận nền tảng/dependency thực tế; không giả định JPA, Bean Validation, Lombok hoặc MapStruct đã sẵn sàng.
 
 ## 2. Naming conventions và formatting
 
@@ -67,6 +57,12 @@ Khi tái sử dụng tài liệu cho dự án khác, cần cập nhật hiện t
 - Khi có API cần xử lý lỗi chung, tập trung ánh xạ bằng `@RestControllerAdvice` và `@ExceptionHandler`; không lặp lại cùng khối `try/catch` ở mọi Controller.
 - Chọn một error response contract nhất quán khi xây dựng API; hiện chưa có contract lỗi riêng trong source.
 - Không trả stack trace, thông tin nội bộ hoặc dữ liệu nhạy cảm cho client.
+
+Các quy tắc error contract riêng của ứng dụng ở trên áp dụng cho API nghiệp vụ do dự án thiết kế. Cấu trúc như `{code, message, data}` chỉ là ví dụ, chưa phải contract đã chốt.
+
+- Endpoint OAuth2/OIDC phải giữ HTTP status, header, response body hoặc redirect theo giao thức tương ứng; không tự bọc response thành `ApiResponse` hoặc error envelope của API nghiệp vụ.
+- Ví dụ lỗi tại token endpoint có thể là `{"error":"invalid_grant"}`; không áp dụng hình dạng này cho mọi lỗi ở mọi endpoint OAuth2/OIDC.
+- `@RestControllerAdvice` không mặc nhiên xử lý lỗi trong Spring Security Filter Chain. Dùng extension point/handler phù hợp của Spring Security hoặc Spring Authorization Server, giữ tương thích giao thức và không lộ chi tiết nhạy cảm.
 
 ## 7. Logging và validation
 
