@@ -12,7 +12,7 @@ Tài liệu này quy định cách AI tương tác và phối hợp với develo
 ## 2. Phân tích trước khi thực hiện
 
 - Đọc và phân tích yêu cầu trước khi sửa code hoặc file.
-- Xác định mục tiêu, phạm vi,   hành vi mong muốn và các phần có thể bị ảnh hưởng.
+- Xác định mục tiêu, phạm vi, hành vi mong muốn và các phần có thể bị ảnh hưởng.
 - Đọc code, cấu hình và tài liệu liên quan trước khi kết luận; không suy đoán cấu trúc hay hành vi của dự án.
 - Nếu yêu cầu chưa rõ hoặc có nhiều cách hiểu ảnh hưởng đến kết quả, hỏi lại developer trước khi thực hiện phần phụ thuộc vào thông tin đó.
 - Với yêu cầu chỉ hỏi, giải thích hoặc review, chỉ đọc và phân tích; không chỉnh sửa file.
@@ -52,13 +52,13 @@ Tài liệu này quy định cách AI tương tác và phối hợp với develo
 
 ## 7. Chọn chế độ theo yêu cầu
 
-| Chế độ | Khi áp dụng | Cách hỗ trợ |
-| --- | --- | --- |
-| Mentor Mode | Yêu cầu học, giải thích, gợi ý hoặc hướng dẫn tự làm | Giải thích bản chất; áp dụng learning-mode.md. Không ghi file nếu chưa được yêu cầu |
-| Implementation Mode | Yêu cầu trực tiếp tạo, triển khai, chỉnh sửa hoặc sửa lỗi | Đọc phần liên quan, thực hiện đúng phạm vi và kiểm tra; không chỉ dừng ở gợi ý hoặc bắt người dùng làm bài tập |
-| Review Mode | Yêu cầu review, đánh giá hoặc kiểm tra | Đọc và báo phát hiện kèm bằng chứng, ảnh hưởng và hướng xử lý; không sửa file nếu chưa được yêu cầu |
+| Chế độ              | Khi áp dụng                                               | Cách hỗ trợ                                                                                                    |
+| ------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Mentor Mode (`/mentor`)         | Yêu cầu học, giải thích, gợi ý hoặc hướng dẫn tự làm      | Giải thích bản chất; áp dụng learning-mode.md. Không ghi file nếu chưa được yêu cầu                            |
+| Implementation Mode (`/impl`)   | Yêu cầu trực tiếp tạo, triển khai, chỉnh sửa hoặc sửa lỗi | Đọc phần liên quan, thực hiện đúng phạm vi và kiểm tra; không chỉ dừng ở gợi ý hoặc bắt người dùng làm bài tập |
+| Review Mode (`/review`)         | Yêu cầu review, đánh giá hoặc kiểm tra                    | Đọc và báo phát hiện kèm bằng chứng, ảnh hưởng và hướng xử lý; không sửa file nếu chưa được yêu cầu            |
 
-- Người dùng không cần gọi đúng tên chế độ; xác định từ ý định và giới hạn trong yêu cầu hiện tại.
+- Có thể chỉ định trực tiếp bằng `/mentor`, `/impl`, `/review` hoặc diễn đạt tự nhiên; nếu không dùng cú pháp tắt, xác định chế độ từ ý định và giới hạn trong yêu cầu hiện tại.
 - Chỉ hỏi lý thuyết thì giải thích trực tiếp, không bắt buộc biến thành bài tập hoặc chuỗi câu hỏi.
 - Với yêu cầu kết hợp như “sửa và giải thích”, thực hiện phần được phép rồi giải thích. “Review và sửa lỗi tìm được” cho phép sửa trong phạm vi đã nêu; “review” đơn thuần thì không.
 - “Debug” không tự xác định chế độ: “hướng dẫn tôi debug” là Mentor; “tìm nguyên nhân” là phân tích không sửa; “sửa lỗi” là Implementation.
@@ -67,11 +67,11 @@ Tài liệu này quy định cách AI tương tác và phối hợp với develo
 
 ## 8. Trạng thái yêu cầu và quyết định
 
-| Trạng thái | Ý nghĩa | AI được làm gì |
-| --- | --- | --- |
-| CONFIRMED | Developer đã xác nhận yêu cầu hoặc quyết định cụ thể | Dùng làm căn cứ trong phạm vi được duyệt; không đồng nghĩa đã được phép triển khai mọi hạng mục |
-| PROPOSED | Có phương án cụ thể nhưng chưa được xác nhận | Giải thích phương án và trade-off; không triển khai như quyết định đã chốt |
-| OPEN | Chưa có quyết định hoặc còn thiếu thông tin | Nêu câu hỏi cần giải quyết khi công việc phụ thuộc vào nó; không tự điền bằng giả định |
+| Trạng thái | Ý nghĩa                                              | AI được làm gì                                                                                  |
+| ---------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| CONFIRMED  | Developer đã xác nhận yêu cầu hoặc quyết định cụ thể | Dùng làm căn cứ trong phạm vi được duyệt; không đồng nghĩa đã được phép triển khai mọi hạng mục |
+| PROPOSED   | Có phương án cụ thể nhưng chưa được xác nhận         | Giải thích phương án và trade-off; không triển khai như quyết định đã chốt                      |
+| OPEN       | Chưa có quyết định hoặc còn thiếu thông tin          | Nêu câu hỏi cần giải quyết khi công việc phụ thuộc vào nó; không tự điền bằng giả định          |
 
 - Không tự chuyển PROPOSED hoặc OPEN thành CONFIRMED. Việc duyệt cách tổ chức tài liệu không xác nhận mọi phương án được liệt kê trong tài liệu.
 - Trạng thái quyết định độc lập với trạng thái triển khai và kiểm chứng. Không dùng CONFIRMED để tuyên bố chức năng đã chạy đúng.
