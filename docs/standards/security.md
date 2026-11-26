@@ -43,25 +43,27 @@ Tham khảo: [OWASP Password Storage](https://cheatsheetseries.owasp.org/cheatsh
 
 Tham khảo: [RFC 8725 — JWT Best Current Practices](https://www.rfc-editor.org/rfc/rfc8725.html).
 
-Khi triển khai ký JWT:
+Khi triển khai ký JWT (phạm vi từng giai đoạn xem tại [overview.md](../architecture/overview.md)):
 
-- PROPOSED: Dùng chữ ký bất đối xứng; Authorization Server giữ private key, bên xác thực chỉ nhận public key. Định dạng access token và thuật toán cụ thể vẫn OPEN; không coi mọi access token bắt buộc là JWT.
-- Không công bố private key qua JWKS. Production phải lưu key bền vững, có bảo vệ; không sinh key mới sau mỗi lần khởi động.
-- Có kế hoạch rotation với khoảng chuyển tiếp cho public key cũ, giới hạn bởi thời gian sống token; khi key bị lộ phải có quy trình thu hồi khẩn cấp.
+- CONFIRMED (Giai đoạn 1): Access token dạng self-contained JWT, ký bằng `RS256` (RSA + SHA-256) với RSA Asymmetric Key Pair 2048-bit. Authorization Server dùng private key để ký JWT access token; Resource Server dùng public key để xác minh chữ ký thông qua JWKS endpoint.
+- CONFIRMED (Giai đoạn 1): Sử dụng `kid` để định danh signing key, chuẩn bị cho Key Rotation trong tương lai.
+- CONFIRMED (Giai đoạn 1): Không công bố private key qua JWKS. Môi trường Dev sinh RSA key pair riêng, lưu local và không commit private key lên Git; không tạo lại key mỗi lần ứng dụng khởi động. Môi trường Production dùng key pair riêng biệt với Dev, quản lý private key an toàn qua Secret Manager hoặc KMS tùy hạ tầng triển khai.
+- PROPOSED (Giai đoạn sau): Triển khai Key Rotation tự động với khoảng chuyển tiếp cho public key cũ (giới hạn bởi thời gian sống token) và tích hợp KMS/HSM; khi key bị lộ phải có quy trình thu hồi khẩn cấp.
 - Không đưa secret hoặc dữ liệu cá nhân không cần thiết vào claim; JWT có chữ ký không đồng nghĩa với payload được mã hóa.
 
 ## 4. Cấp token và refresh token
 
 - Client chỉ được nhận grant, scope và audience đã đăng ký; không tự nâng quyền theo input của client.
-- Khi triển khai Authorization Code, áp dụng PKCE `S256` làm chuẩn bảo mật của dự án; redirect URI phải được đối chiếu chính xác với đăng ký theo quy tắc giao thức (bao gồm ngoại lệ loopback port khi áp dụng). Không dùng implicit grant hoặc resource owner password credentials grant. Quy tắc này không tự chốt danh sách grant/client được hỗ trợ.
+- Khi triển khai Authorization Code, áp dụng PKCE `S256` làm chuẩn bảo mật của dự án; redirect URI phải được đối chiếu chính xác với đăng ký theo quy tắc giao thức (bao gồm ngoại lệ loopback port khi áp dụng). Không dùng implicit grant hoặc resource owner password credentials grant. Danh sách client và grant theo từng giai đoạn nằm tại [overview.md](../architecture/overview.md).
 - Code phải ngắn hạn, dùng một lần và ràng buộc với client cùng giao dịch tương ứng.
 - Refresh token phải ràng buộc với client và grant, không được mở rộng scope khi refresh.
 
 Tham khảo: [RFC 9700 — OAuth 2.0 Security Best Current Practice](https://www.rfc-editor.org/rfc/rfc9700.html).
 
-### Lựa chọn refresh token chưa chốt
+### Chính sách và lựa chọn refresh token
 
-- OPEN: Có hỗ trợ refresh token không, cho loại client và flow nào; thời hạn và cơ chế chống replay tương ứng.
+- CONFIRMED (Giai đoạn 1): Hỗ trợ `refresh_token` cho luồng `authorization_code` (áp dụng theo phạm vi client tại [overview.md](../architecture/overview.md)).
+- OPEN: Thời hạn sống (TTL) cụ thể của authorization code, access token, refresh token và cơ chế chống replay tương ứng.
 - PROPOSED: Rotation, mỗi lần refresh thành công cấp token mới và vô hiệu token cũ bằng thao tác atomic.
 - PROPOSED: Theo dõi token family để phát hiện reuse, từ chối token cũ và thu hồi family liên quan; ghi security event không chứa token.
 - Nếu chọn rotation, phải chốt cách xử lý đồng thời, retry và lỗi giữa chừng; kiểm chứng tính nhất quán của cơ chế đã chọn. Không mặc định cấu hình cấp token mới của framework đã đáp ứng đầy đủ token family/reuse detection.
@@ -70,7 +72,10 @@ Tham khảo: [RFC 9700 — OAuth 2.0 Security Best Current Practice](https://www
 
 ## 5. Revocation và logout
 
-- Khi hỗ trợ refresh token hoặc grant có thể thu hồi, phải có khả năng thu hồi khi phát hiện compromise hoặc có sự kiện bảo mật yêu cầu kết thúc quyền truy cập. OPEN: phạm vi thu hồi khi logout, khóa tài khoản và quan hệ giữa các session/client; phải chốt trước khi triển khai phần phụ thuộc.
+- Khi hỗ trợ refresh token hoặc grant có thể thu hồi, phải có khả năng thu hồi khi phát hiện compromise hoặc có sự kiện bảo mật yêu cầu kết thúc quyền truy cập.
+- CONFIRMED (Giai đoạn 1): Khi logout chỉ xóa SSO session của hệ thống hiện tại (không xóa hệ thống khác), tách biệt với việc thu hồi refresh token qua Token Revocation Endpoint (`/oauth2/revoke`) do client gọi.
+- PROPOSED (Giai đoạn sau): Khi logout tại Authorization Server sẽ tự động thu hồi các refresh token của user; mở rộng sang xóa một nơi sẽ xóa tất cả (Single Logout) và blacklist/denylist cả access token.
+- OPEN: Chính sách thu hồi token khi khóa tài khoản người dùng.
 - Revocation endpoint phải kiểm tra client và quyền thu hồi; không để một client thu hồi token của client khác tùy ý.
 - Thu hồi refresh token phải ngăn cấp access token tiếp theo từ grant đã thu hồi. Quy định rõ tác động đến token liên quan.
 - Logout session, thu hồi refresh token và vô hiệu access token là các thao tác riêng; phải mô tả chính xác tác động thực tế.
