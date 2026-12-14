@@ -11,10 +11,11 @@
 | `SsoServerApplication` | `src/main/java/org/example/ssoserver/SsoServerApplication.java` | Entry point Spring Boot (chưa bật `@ConfigurationPropertiesScan`). |
 | `RsaKeyProperties` | `src/main/java/org/example/ssoserver/security/RsaKeyProperties.java` | Record `@ConfigurationProperties(prefix = "sso.security.jwt")` cho `privateKeyLocation`, `publicKeyLocation`, `keyId` có kiểm tra fail-fast; chưa wire vào context chính. |
 | `application.yaml` | `src/main/resources/application.yaml` | Cấu hình chung (`spring.application.name: SSOServer`), không có fallback secret hay profile mặc định. |
-| `application-dev.yaml` | `src/main/resources/application-dev.yaml` | Profile `dev`: nạp `sso.security.jwt.*` từ biến môi trường hoặc mặc định trỏ `./keys/dev-*.pem`. |
+| `application-dev.yaml` | `src/main/resources/application-dev.yaml` | Profile `dev`: import `optional:file:.env[.properties]`, nạp `sso.security.jwt.*` từ biến môi trường / `.env` hoặc mặc định `./keys/dev-*.pem`. |
 | `application-prod.yaml` | `src/main/resources/application-prod.yaml` | Profile `prod`: bắt buộc nạp `sso.security.jwt.*` từ biến môi trường (không fallback). |
 | `application-test.yaml` | `src/test/resources/application-test.yaml` | Profile `test`: khai báo đường dẫn test key (`classpath:keys/test-*.pem`; chưa tạo file key). |
-| `.gitignore` | `.gitignore` | Đã chặn `keys/`, `*.pem`, `*.key`, `application-local.yaml`, `application-local.yml`. |
+| `.env.example` | `.env.example` | File mẫu biến môi trường local cho Dev (không chứa secret thật); người dùng copy/chỉnh sang `.env`. |
+| `.gitignore` | `.gitignore` | Đã chặn `.env`, `.env.local`, `keys/`, `*.pem`, `*.key`. |
 
 ## 2. Test hiện có
 

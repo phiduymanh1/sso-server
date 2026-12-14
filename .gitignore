@@ -33,6 +33,8 @@ build/
 .vscode/
 
 ### Local secrets & RSA keys ###
+.env
+.env.local
 keys/
 *.pem
 *.key
