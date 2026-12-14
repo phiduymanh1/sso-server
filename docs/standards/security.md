@@ -63,11 +63,9 @@ Tham khảo: [RFC 9700 — OAuth 2.0 Security Best Current Practice](https://www
 ### Chính sách và lựa chọn refresh token
 
 - CONFIRMED (Giai đoạn 1): Hỗ trợ `refresh_token` cho luồng `authorization_code` (áp dụng theo phạm vi client tại [overview.md](../architecture/overview.md)).
-- OPEN: Thời hạn sống (TTL) cụ thể của authorization code, access token, refresh token và cơ chế chống replay tương ứng.
-- PROPOSED: Rotation, mỗi lần refresh thành công cấp token mới và vô hiệu token cũ bằng thao tác atomic.
-- PROPOSED: Theo dõi token family để phát hiện reuse, từ chối token cũ và thu hồi family liên quan; ghi security event không chứa token.
-- Nếu chọn rotation, phải chốt cách xử lý đồng thời, retry và lỗi giữa chừng; kiểm chứng tính nhất quán của cơ chế đã chọn. Không mặc định cấu hình cấp token mới của framework đã đáp ứng đầy đủ token family/reuse detection.
-- PROPOSED: Access token có TTL ngắn; refresh token có thời hạn tuyệt đối và thời hạn không hoạt động. Giá trị và cơ chế cụ thể vẫn OPEN.
+- CONFIRMED (Giai đoạn 1): Thời hạn sống (TTL) của authorization code, access token và refresh token được chốt và cấu hình riêng theo từng hệ thống client (`client_id`); access token giữ TTL ngắn theo mức độ rủi ro của từng loại client.
+- CONFIRMED (Giai đoạn 1): Bật cơ chế chống replay bằng **Refresh Token Rotation** — mỗi lần refresh thành công sẽ cấp refresh token mới và vô hiệu hóa refresh token cũ.
+- PROPOSED (Giai đoạn sau): Theo dõi **Token Family / Reuse Detection** để phát hiện hành vi dùng lại refresh token cũ đã xoay vòng, từ chối token cũ và thu hồi toàn bộ family liên quan; ghi security event không chứa token. Khi triển khai mức này phải chốt cách xử lý đồng thời, retry và lỗi giữa chừng; không mặc định cấu hình xoay vòng cơ bản của framework đã bao gồm đầy đủ token family/reuse detection.
 - CONFIRMED: Trước khi triển khai refresh token, phải chọn và kiểm chứng cơ chế bảo vệ phù hợp loại client. RFC 9700 yêu cầu public client dùng sender-constrained refresh token hoặc rotation để phát hiện replay; rotation không phải lựa chọn duy nhất trong tiêu chuẩn. Token family và cách lưu trữ là quyết định thiết kế cần xác nhận riêng.
 
 ## 5. Revocation và logout

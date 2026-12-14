@@ -20,23 +20,23 @@ CONFIRMED là đã chốt yêu cầu/quyết định, không đồng nghĩa đã
 - **Loại client phục vụ**: Hỗ trợ **Confidential Client** và **Public Client**.
 - **Grant type và giao thức**: Hỗ trợ `authorization_code`, PKCE `S256`, `refresh_token` và bật `openid` (OIDC).
 - **Nguồn người dùng & Lưu trữ**:
-  - Lưu trữ **In-Memory** cho user, `RegisteredClient`, `OAuth2Authorization` và `OAuth2AuthorizationConsent`.
-  - Mật khẩu user và client secret trong In-Memory phải được hash theo quy chuẩn tại [security.md](../standards/security.md).
-- **Định dạng token & Quản lý key**:
-  - Access token dạng **self-contained JWT**, ký bằng `RS256` (RSA Asymmetric Key Pair 2048-bit), định danh key bằng `kid` và xác minh chữ ký qua JWKS endpoint; key môi trường Dev lưu local ngoài Git, không sinh lại mỗi lần ứng dụng khởi động (chi tiết tại [security.md](../standards/security.md)).
+  - Lưu trữ **In-Memory** cho user, `RegisteredClient`, `OAuth2Authorization` và `OAuth2AuthorizationConsent` (gồm 1 Confidential Client, 1 Public Client và user mẫu phục vụ môi trường Dev, nạp credential từ cấu hình ngoài repository).
+  - Mật khẩu user và client secret trong In-Memory phải được hash bằng `BCrypt` theo quy chuẩn tại [security.md](../standards/security.md).
+- **Chính sách token & Quản lý key**:
+  - Access token dạng **self-contained JWT**, ký bằng `RS256` (RSA Asymmetric Key Pair 2048-bit), định danh key bằng `kid` và xác minh chữ ký qua JWKS endpoint; key môi trường Dev lưu local ngoài Git (nạp đường dẫn file key và `kid` qua cấu hình), không sinh lại mỗi lần ứng dụng khởi động (chi tiết tại [security.md](../standards/security.md)).
+  - Thời hạn sống (TTL) của authorization code, access token và refresh token được cấu hình theo từng hệ thống client (`client_id`).
+  - Bật cơ chế chống replay cho refresh token bằng **Refresh Token Rotation** (mỗi lần refresh cấp token mới và vô hiệu hóa token cũ).
 - **Logout và thu hồi token**:
   - Hiện tại chỉ cần logout để xóa SSO session của hệ thống hiện tại (không xóa phiên ở hệ thống khác) và thu hồi refresh token qua Token Revocation Endpoint (`/oauth2/revoke`).
+- **Tổ chức package**:
+  - Giữ cấu trúc tinh gọn dưới base package `org.example.ssoserver`, chỉ tạo package cấu hình/bảo mật thực sự sử dụng cho Authorization Server In-Memory, không tạo sẵn các package rỗng theo nguyên tắc tại [coding.md](../standards/coding.md).
 
 ### 2. Định hướng phát triển giai đoạn sau — PROPOSED
 
 - **Service-to-Service**: Bổ sung loại client Service-to-Service sử dụng grant type `client_credentials`.
 - **Lưu trữ Database**: Chuyển user login cùng dữ liệu client, authorization và consent từ In-Memory sang Database.
 - **Quản lý key nâng cao**: Triển khai Key Rotation tự động và tích hợp KMS/HSM.
+- **Bảo vệ Refresh Token nâng cao**: Theo dõi **Token Family / Reuse Detection** (phát hiện refresh token cũ bị dùng lại thì thu hồi toàn bộ chuỗi token liên quan).
 - **Logout & Revocation nâng cao**:
   - Đổi luồng logout để khi đăng xuất tại Authorization Server sẽ tự động thu hồi các refresh token của user.
   - Phát triển Single Logout (đăng xuất một nơi sẽ xóa phiên ở tất cả hệ thống) và blacklist/denylist cả access token.
-
-### 3. Các hạng mục thiết kế còn mở — OPEN
-
-- Cấu trúc package chi tiết và cấu hình client/user mẫu cho môi trường Dev.
-- Thời hạn sống (TTL) cụ thể của authorization code, access token, refresh token và cơ chế chống replay chi tiết cho refresh token (xem [security.md](../standards/security.md)).
