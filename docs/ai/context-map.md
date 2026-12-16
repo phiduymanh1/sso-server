@@ -15,6 +15,9 @@
 | `application-prod.yaml` | `src/main/resources/application-prod.yaml` | Profile `prod`: bắt buộc nạp `sso.security.jwt.*` từ biến môi trường (không fallback). |
 | `application-test.yaml` | `src/test/resources/application-test.yaml` | Profile `test`: khai báo đường dẫn test key (`classpath:keys/test-*.pem`; chưa tạo file key). |
 | `.env.example` | `.env.example` | File mẫu biến môi trường local cho Dev (không chứa secret thật); người dùng copy/chỉnh sang `.env`. |
+| `.editorconfig` | `.editorconfig` | Chuẩn hóa indent, UTF-8, line endings và EOF newline cho mọi IDE. |
+| `CI workflow` | `.github/workflows/ci.yml` | GitHub Actions CI chạy `./mvnw -B spotless:check test` trên JDK 21 khi push/PR vào `main` (hoặc chạy tay). |
+| `Dependabot` | `.github/dependabot.yml` | Tự động kiểm tra cập nhật/bản vá bảo mật hằng tuần cho Maven và GitHub Actions. |
 | `.gitignore` | `.gitignore` | Đã chặn `.env`, `.env.local`, `keys/`, `*.pem`, `*.key`. |
 
 ## 2. Test hiện có
@@ -34,7 +37,7 @@
 - [x] Khởi tạo project Spring Boot 3.3.5 + Spring Authorization Server (Java 21)
 - [x] Tạo `RsaKeyProperties` với fail-fast validation và unit test
 - [x] Tách cấu hình profile `dev` / `prod` / `test` và cập nhật `.gitignore` chặn file key
-- [ ] Bật `@ConfigurationPropertiesScan` và chuẩn bị cơ chế key cho môi trường `dev` / `test`
+- [ ] Kích hoạt `RsaKeyProperties` (qua `@EnableConfigurationProperties` trên `JwtConfig`) và chuẩn bị cơ chế key cho môi trường `dev` / `test`
 - [ ] Triển khai nạp RSA key pair, `JWKSource` (`RS256`, `kid`) và JWKS endpoint
 - [ ] Cấu hình `SecurityFilterChain` cho Authorization Server và xác thực người dùng
 - [ ] Cấu hình In-Memory `RegisteredClientRepository` (Confidential + Public Client, PKCE `S256`, TTL theo client, Refresh Token Rotation) và `UserDetailsService` (`BCrypt`)
@@ -42,9 +45,10 @@
 
 ## 5. Bước tiếp theo gần nhất
 
-1. Chốt cách cung cấp RSA key cho môi trường `test` (tạo động trong test hay lưu test-only key) và bật `@ConfigurationPropertiesScan`.
+1. Chốt cách cung cấp RSA key cho môi trường `test` (tạo động trong test hay lưu test-only key) và tạo `JwtConfig` gắn `@EnableConfigurationProperties(RsaKeyProperties.class)`.
 2. Triển khai loader đọc PEM key và bean `JWKSource<SecurityContext>`.
 
 ## 6. Ghi chú môi trường kiểm tra
 
 - Dùng Maven Wrapper: `.\mvnw.cmd test` (Windows) hoặc `./mvnw test` (Linux/macOS) với `JAVA_HOME` trỏ tới **JDK 21**.
+- Format code Java bằng Spotless: `.\mvnw.cmd spotless:apply` (tự format) và `.\mvnw.cmd spotless:check` (kiểm tra format như CI).

@@ -8,6 +8,7 @@
 - Khi hướng dẫn học, đọc [learning-mode.md](docs/ai/learning-mode.md).
 - Khi viết hoặc review code, đọc [quy chuẩn code](docs/standards/coding.md).
 - Khi thiết kế, viết hoặc review phần liên quan bảo mật, đọc [quy chuẩn bảo mật](docs/standards/security.md).
+- Khi thao tác nhánh hoặc commit Git, đọc [quy chuẩn Git](docs/standards/git.md).
 - Chỉ đọc sâu các phần liên quan đến công việc; không coi việc có file tài liệu là bằng chứng chức năng đã triển khai.
 
 ## Cách áp dụng

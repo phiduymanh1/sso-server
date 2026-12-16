@@ -1,5 +1,8 @@
 package org.example.ssoserver.security;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -8,24 +11,17 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 class RsaKeyPropertiesTests {
 
     private static final Resource VALID_PRIVATE_KEY = new ByteArrayResource("private-key".getBytes());
     private static final Resource VALID_PUBLIC_KEY = new ByteArrayResource("public-key".getBytes());
 
-    private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
-            .withUserConfiguration(TestConfiguration.class);
+    private final ApplicationContextRunner contextRunner =
+            new ApplicationContextRunner().withUserConfiguration(TestConfiguration.class);
 
     @Test
     void shouldCreatePropertiesWhenAllValuesAreValid() {
-        RsaKeyProperties properties = new RsaKeyProperties(
-                VALID_PRIVATE_KEY,
-                VALID_PUBLIC_KEY,
-                "sso-key-2026"
-        );
+        RsaKeyProperties properties = new RsaKeyProperties(VALID_PRIVATE_KEY, VALID_PUBLIC_KEY, "sso-key-2026");
 
         assertThat(properties.privateKeyLocation()).isEqualTo(VALID_PRIVATE_KEY);
         assertThat(properties.publicKeyLocation()).isEqualTo(VALID_PUBLIC_KEY);
@@ -100,8 +96,7 @@ class RsaKeyPropertiesTests {
                 .withPropertyValues(
                         "sso.security.jwt.private-key-location=classpath:application.yaml",
                         "sso.security.jwt.public-key-location=classpath:application.yaml",
-                        "sso.security.jwt.key-id=dev-key-1"
-                )
+                        "sso.security.jwt.key-id=dev-key-1")
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     RsaKeyProperties properties = context.getBean(RsaKeyProperties.class);
@@ -122,13 +117,11 @@ class RsaKeyPropertiesTests {
                 .withPropertyValues(
                         "sso.security.jwt.private-key-location=   ",
                         "sso.security.jwt.public-key-location=classpath:application.yaml",
-                        "sso.security.jwt.key-id=dev-key-1"
-                )
+                        "sso.security.jwt.key-id=dev-key-1")
                 .run(context -> assertThat(context).hasFailed());
     }
 
     @Configuration
     @EnableConfigurationProperties(RsaKeyProperties.class)
-    static class TestConfiguration {
-    }
+    static class TestConfiguration {}
 }
