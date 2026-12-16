@@ -6,9 +6,7 @@ Dự án phục vụ học chuyên sâu Backend/Security và thực hành phát 
 
 ## Hiện trạng triển khai
 
-Dự án mới ở giai đoạn khởi tạo, có entry point Spring Boot, cấu hình tên ứng dụng và test khởi tạo context. Sự hiện diện của dependency hoặc test không xác nhận luồng SSO đã hoạt động hay test đã chạy thành công.
-
-Đối chiếu source và cấu hình khi cần thông tin triển khai chính xác; không duy trì danh sách mọi dependency, API hoặc class tại đây.
+Bản đồ thành phần, cấu hình, endpoint và tiến độ triển khai thực tế được theo dõi tại [context-map.md](../ai/context-map.md). Tài liệu này chỉ duy trì mục tiêu, phạm vi yêu cầu và các quyết định kiến trúc; luôn đối chiếu source và kết quả test khi cần xác minh hiện trạng.
 
 ## Phạm vi, yêu cầu và kiến trúc
 
@@ -40,3 +38,4 @@ CONFIRMED là đã chốt yêu cầu/quyết định, không đồng nghĩa đã
 - **Logout & Revocation nâng cao**:
   - Đổi luồng logout để khi đăng xuất tại Authorization Server sẽ tự động thu hồi các refresh token của user.
   - Phát triển Single Logout (đăng xuất một nơi sẽ xóa phiên ở tất cả hệ thống) và blacklist/denylist cả access token.
+- **Triển khai tự động (CD)**: Bổ sung pipeline Continuous Deployment (đóng gói artifact/container, đẩy lên môi trường staging/production và tích hợp Secret Manager) sau khi hoàn thiện MVP1 và chọn hạ tầng triển khai.

@@ -1,0 +1,6 @@
+sso:
+  security:
+    jwt:
+      private-key-location: ${SSO_JWT_PRIVATE_KEY_LOCATION}
+      public-key-location: ${SSO_JWT_PUBLIC_KEY_LOCATION}
+      key-id: ${SSO_JWT_KEY_ID}

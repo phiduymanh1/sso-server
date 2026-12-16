@@ -1,0 +1,6 @@
+sso:
+  security:
+    jwt:
+      private-key-location: classpath:keys/test-private.pem
+      public-key-location: classpath:keys/test-public.pem
+      key-id: test-rsa-key-1

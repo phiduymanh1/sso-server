@@ -16,6 +16,8 @@ Hiện trạng dự án nằm trong [overview.md](../architecture/overview.md). 
 - File Java trùng tên public type. Dùng explicit import, tránh wildcard import.
 - Code Java mới dùng 4 spaces để indent, dấu mở ngoặc cùng dòng và cách dòng theo file Java hiện có. Không reformat file không liên quan.
 - Comment giải thích lý do, ràng buộc hoặc quyết định khó thấy; tránh diễn giải lại câu lệnh.
+- **JavaDoc có chọn lọc**: viết JavaDoc ngắn cho public class/record cấu hình, interface/contract chính và method có ràng buộc đặc biệt (ví dụ fail-fast, thứ tự `@Order`, ngoại lệ bảo mật); không viết JavaDoc máy móc chỉ lặp lại tên hàm hoặc getter/setter đơn giản.
+- **Biến môi trường & cấu hình**: đặt tên biến môi trường theo prefix thống nhất `SSO_<NHOM>_<TEN>` (ví dụ `SSO_JWT_*`); mỗi khi thêm biến môi trường mới vào `application-*.yaml`, cập nhật mẫu giá trị giả tương ứng vào `.env.example`.
 
 ## 3. Source layout và package structure
 
@@ -80,7 +82,7 @@ Các quy tắc error contract riêng của ứng dụng ở trên áp dụng cho
 - Unit test tập trung vào hành vi của một đơn vị code, không khởi động Spring context hoặc kết nối hệ thống ngoài nếu không cần.
 - Mock dependency bên ngoài đơn vị đang kiểm tra khi thích hợp; không mock chính logic cần kiểm chứng.
 - Dùng test slice khi chỉ cần kiểm tra một phần framework; dùng `@SpringBootTest` khi thực sự cần context ứng dụng và sự phối hợp giữa các thành phần.
-- Đặt tên test thể hiện tình huống và kết quả mong đợi; tổ chức rõ Arrange, Act, Assert.
+- Đặt tên test thể hiện tình huống và kết quả mong đợi theo mẫu `should<ExpectedBehavior>When<Condition>`; tổ chức rõ Arrange, Act, Assert.
 - Kiểm tra happy path, input không hợp lệ, trường hợp biên và lỗi quan trọng; assert hành vi, không chỉ assert object khác `null`.
 - Test phải độc lập, lặp lại được và không phụ thuộc thứ tự. Integration test dùng môi trường và dữ liệu riêng, không dùng production.
 - Giữ package test tương ứng production code. Quy ước mặc định dùng hậu tố `Tests` như file hiện có để Maven test discovery nhận diện; nếu chọn hậu tố `IT`, phải cấu hình lifecycle chạy integration test tương ứng.
