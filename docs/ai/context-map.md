@@ -17,7 +17,7 @@
 | `.env.example` | `.env.example` | File mẫu biến môi trường local cho Dev (không chứa secret thật); người dùng copy/chỉnh sang `.env`. |
 | `.editorconfig` | `.editorconfig` | Chuẩn hóa indent, UTF-8, line endings và EOF newline cho mọi IDE. |
 | `CI workflow` | `.github/workflows/ci.yml` | GitHub Actions CI chạy `./mvnw -B spotless:check test` trên JDK 21 khi push/PR vào `main` (hoặc chạy tay). |
-| `Dependabot` | `.github/dependabot.yml` | Tự động kiểm tra cập nhật/bản vá bảo mật hằng tuần cho Maven và GitHub Actions. |
+| `Dependabot` | `.github/dependabot.yml` | Tự động kiểm tra cập nhật/bản vá bảo mật hằng tuần (cooldown 30 ngày) cho Maven và GitHub Actions. |
 | `.gitignore` | `.gitignore` | Đã chặn `.env`, `.env.local`, `keys/`, `*.pem`, `*.key`. |
 
 ## 2. Test hiện có
@@ -34,7 +34,7 @@
 
 ## 4. Tiến độ MVP1
 
-- [x] Khởi tạo project Spring Boot 3.3.5 + Spring Authorization Server (Java 21)
+- [x] Khởi tạo project Spring Boot 4.1.2 + Spring Security 7.1.2 / OAuth2 Authorization Server (Java 21)
 - [x] Tạo `RsaKeyProperties` với fail-fast validation và unit test
 - [x] Tách cấu hình profile `dev` / `prod` / `test` và cập nhật `.gitignore` chặn file key
 - [ ] Kích hoạt `RsaKeyProperties` (qua `@EnableConfigurationProperties` trên `JwtConfig`) và chuẩn bị cơ chế key cho môi trường `dev` / `test`
@@ -50,5 +50,6 @@
 
 ## 6. Ghi chú môi trường kiểm tra
 
+- Nền tảng hiện tại theo `pom.xml`: **Java 21**, **Spring Boot 4.1.2**, **Spring Security / OAuth2 Authorization Server 7.1.2**, **Spotless 3.11.0** (`palantir-java-format 2.50.0`). Khi triển khai cấu hình OAuth2/Security, bám API của Spring Boot 4 / Spring Security 7.
 - Dùng Maven Wrapper: `.\mvnw.cmd test` (Windows) hoặc `./mvnw test` (Linux/macOS) với `JAVA_HOME` trỏ tới **JDK 21**.
 - Format code Java bằng Spotless: `.\mvnw.cmd spotless:apply` (tự format) và `.\mvnw.cmd spotless:check` (kiểm tra format như CI).

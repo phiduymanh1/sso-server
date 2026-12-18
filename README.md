@@ -1,6 +1,6 @@
 # SSOServer
 
-OAuth2 / OIDC Authorization Server built with Java 21, Spring Boot 3, and Spring Authorization Server.
+OAuth2 / OIDC Authorization Server built with Java 21, Spring Boot 4, and Spring Security OAuth2 Authorization Server.
 
 ## Requirements
 
