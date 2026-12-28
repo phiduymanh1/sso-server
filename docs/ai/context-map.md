@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | `SsoServerApplication` | `src/main/java/org/example/ssoserver/SsoServerApplication.java` | Entry point Spring Boot (chưa bật `@ConfigurationPropertiesScan`). |
 | `RsaKeyProperties` | `src/main/java/org/example/ssoserver/security/RsaKeyProperties.java` | Record `@ConfigurationProperties(prefix = "sso.security.jwt")` cho `privateKeyLocation`, `publicKeyLocation`, `keyId` có kiểm tra fail-fast; chưa wire vào context chính. |
+| `RsaKeyLoader` | `src/main/java/org/example/ssoserver/security/RsaKeyLoader.java` | `@Component` đọc PKCS#8 private key và X.509 public key qua `RsaKeyConverters`, kiểm tra tối thiểu 2048-bit và khớp cặp (`modulus` + `publicExponent`), dựng Nimbus `RSAKey` (`RS256`, `KeyUse.SIGNATURE`, `kid`). |
 | `application.yaml` | `src/main/resources/application.yaml` | Cấu hình chung (`spring.application.name: SSOServer`), không có fallback secret hay profile mặc định. |
 | `application-dev.yaml` | `src/main/resources/application-dev.yaml` | Profile `dev`: import `optional:file:.env[.properties]`, nạp `sso.security.jwt.*` từ biến môi trường / `.env` hoặc mặc định `./keys/dev-*.pem`. |
 | `application-prod.yaml` | `src/main/resources/application-prod.yaml` | Profile `prod`: bắt buộc nạp `sso.security.jwt.*` từ biến môi trường (không fallback). |
@@ -26,6 +27,7 @@
 | --- | --- | --- |
 | `SsoServerApplicationTests` | `src/test/java/org/example/ssoserver/SsoServerApplicationTests.java` | Kiểm tra khởi tạo Spring Boot context cơ bản. |
 | `RsaKeyPropertiesTests` | `src/test/java/org/example/ssoserver/security/RsaKeyPropertiesTests.java` | 12 test kiểm tra fail-fast trong compact constructor và binding qua `ApplicationContextRunner`. |
+| `RsaKeyLoaderTests` | `src/test/java/org/example/ssoserver/security/RsaKeyLoaderTests.java` | 7 unit test (dùng `TestRsaKeys` sinh RSA key động trong RAM) kiểm tra nạp 2048/3072-bit, fail-fast khi null, PEM lỗi, key < 2048-bit và key không khớp cặp. |
 
 ## 3. Endpoint OAuth2 / OIDC & Security
 
@@ -37,16 +39,16 @@
 - [x] Khởi tạo project Spring Boot 4.1.2 + Spring Security 7.1.2 / OAuth2 Authorization Server (Java 21)
 - [x] Tạo `RsaKeyProperties` với fail-fast validation và unit test
 - [x] Tách cấu hình profile `dev` / `prod` / `test` và cập nhật `.gitignore` chặn file key
-- [ ] Kích hoạt `RsaKeyProperties` (qua `@EnableConfigurationProperties` trên `JwtConfig`) và chuẩn bị cơ chế key cho môi trường `dev` / `test`
-- [ ] Triển khai nạp RSA key pair, `JWKSource` (`RS256`, `kid`) và JWKS endpoint
+- [x] Triển khai `RsaKeyLoader` đọc PEM key (PKCS#8/X.509), kiểm tra bảo mật cặp khóa và unit test (`TestRsaKeys` sinh key động)
+- [ ] Tạo `JwtConfig` kích hoạt `RsaKeyProperties`, khai báo `JWKSource<SecurityContext>` (`RS256`, `kid`), `JwtDecoder` và nối test key động cho `@SpringBootTest`
 - [ ] Cấu hình `SecurityFilterChain` cho Authorization Server và xác thực người dùng
 - [ ] Cấu hình In-Memory `RegisteredClientRepository` (Confidential + Public Client, PKCE `S256`, TTL theo client, Refresh Token Rotation) và `UserDetailsService` (`BCrypt`)
 - [ ] Kiểm thử tích hợp các luồng OAuth2/OIDC, revocation (`/oauth2/revoke`) và logout
 
 ## 5. Bước tiếp theo gần nhất
 
-1. Chốt cách cung cấp RSA key cho môi trường `test` (tạo động trong test hay lưu test-only key) và tạo `JwtConfig` gắn `@EnableConfigurationProperties(RsaKeyProperties.class)`.
-2. Triển khai loader đọc PEM key và bean `JWKSource<SecurityContext>`.
+1. Tạo `JwtConfig` gắn `@EnableConfigurationProperties(RsaKeyProperties.class)` để khai báo bean `JWKSource<SecurityContext>` và `JwtDecoder`.
+2. Mở rộng `TestRsaKeys` cấp file PEM tạm qua `@DynamicPropertySource` cho `@SpringBootTest` (dọn đường dẫn `classpath:keys/test-*.pem` trong `application-test.yaml`) và viết test tích hợp ký/xác minh JWT + kiểm chứng JWKS không lộ private key.
 
 ## 6. Ghi chú môi trường kiểm tra
 
