@@ -29,6 +29,7 @@
 | `SsoServerApplicationTests` | `src/test/java/org/example/ssoserver/SsoServerApplicationTests.java` | Kiểm tra khởi tạo Spring Boot context với profile `test` và cặp RSA key sinh động qua `@DynamicPropertySource`. |
 | `RsaKeyPropertiesTests` | `src/test/java/org/example/ssoserver/security/RsaKeyPropertiesTests.java` | 12 test kiểm tra fail-fast trong compact constructor và binding qua `ApplicationContextRunner`. |
 | `RsaKeyLoaderTests` | `src/test/java/org/example/ssoserver/security/RsaKeyLoaderTests.java` | 7 unit test (dùng `TestRsaKeys` sinh RSA key động trong RAM) kiểm tra nạp 2048/3072-bit, fail-fast khi null, PEM lỗi, key < 2048-bit và key không khớp cặp. |
+| `JwtConfigTests` | `src/test/java/org/example/ssoserver/security/JwtConfigTests.java` | 6 test dùng `ApplicationContextRunner` kiểm chứng ký/xác minh JWT (`RS256`, `kid`), từ chối payload bị sửa, từ chối key lạ, từ chối JWT hết hạn, JWKS không lộ tham số private và fail-fast khi thiếu cấu hình. |
 
 ## 3. Endpoint OAuth2 / OIDC & Security
 
@@ -42,15 +43,15 @@
 - [x] Tách cấu hình profile `dev` / `prod` / `test` và cập nhật `.gitignore` chặn file key
 - [x] Triển khai `RsaKeyLoader` đọc PEM key (PKCS#8/X.509), kiểm tra bảo mật cặp khóa và unit test (`TestRsaKeys` sinh key động)
 - [x] Tạo `JwtConfig` kích hoạt `RsaKeyProperties`, khai báo `JWKSource<SecurityContext>` (`RS256`, `kid`), `JwtDecoder` và nối test key động cho `@SpringBootTest`
-- [ ] Viết test tích hợp kiểm chứng ký/xác minh JWT (`RS256`, `kid`), JWKS không lộ private key và fail-fast khi thiếu cấu hình
+- [x] Viết test kiểm chứng ký/xác minh JWT (`RS256`, `kid`), JWKS không lộ private key và fail-fast khi thiếu cấu hình (`JwtConfigTests`)
 - [ ] Cấu hình `SecurityFilterChain` cho Authorization Server và xác thực người dùng
 - [ ] Cấu hình In-Memory `RegisteredClientRepository` (Confidential + Public Client, PKCE `S256`, TTL theo client, Refresh Token Rotation) và `UserDetailsService` (`BCrypt`)
 - [ ] Kiểm thử tích hợp các luồng OAuth2/OIDC, revocation (`/oauth2/revoke`) và logout
 
 ## 5. Bước tiếp theo gần nhất
 
-1. Viết `JwtConfigTests` (Bước 4) kiểm chứng ký/xác minh JWT với `NimbusJwtEncoder` + `JwtDecoder`, kiểm tra `kid`/`RS256`, đảm bảo JWKS không lộ private key và fail-fast khi thiếu cấu hình.
-2. Cấu hình `SecurityFilterChain` cho Authorization Server và xác thực người dùng.
+1. Cấu hình `SecurityFilterChain` cho Authorization Server và xác thực người dùng.
+2. Cấu hình In-Memory `RegisteredClientRepository` (Confidential + Public Client, PKCE `S256`, TTL theo client, Refresh Token Rotation) và `UserDetailsService` (`BCrypt`).
 
 ## 6. Ghi chú môi trường kiểm tra
 
